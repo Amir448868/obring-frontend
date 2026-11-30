@@ -1,8 +1,15 @@
+
 import { router } from "expo-router";
-import { Eye, EyeSlash, Lock, Receipt1, UserTag } from "iconsax-react-native";
-import { useEffect, useRef, useState } from "react";
+import {
+  Eye,
+  EyeSlash,
+  Lock,
+  UserTag
+} from "iconsax-react-native";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -10,27 +17,28 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { useAuth } from "../context/AuthContext";
 
-export default function LoginLayout() {
+
+export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  const [isButtonDisabled, setIsButtonDisabled] = useState<boolean>(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const { login } = useAuth();
 
   const passwordRef = useRef<TextInput>(null);
+
+  const isButtonDisabled =
+    !username.trim() || password.length < 3;
 
   const navigateToPassRecovery = () => {
     router.push("/password-recovery");
   };
-
-  useEffect(() => {
-    setIsButtonDisabled(!username.trim() || password.length < 3);
-  }, [username, password]);
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
@@ -42,55 +50,65 @@ export default function LoginLayout() {
     setErrorMessage("");
 
     try {
+      const response = await login(username, password);
 
-    //   const response = await post("login", { username, password });
+      if (response.errores) {
+        setErrorMessage(
+          response.errores[0]?.mensaje || "Error durante login"
+        );
+        setLoading(false);
+        return;
+      } else {
+        router.push("/(tabs)");
+      }
 
-    //   if (response.error) {
-    //     setErrorMessage("Error durante el login");
-    //     setLoading(false);
-    //   }
-      router.push("/(tabs)")
-
-    } catch (error: any) {
+    } catch (error) {
+      console.error("Error durante login:", error);
       setErrorMessage("Error durante login");
       setLoading(false);
+    }finally{
+      setLoading(false);
+
     }
+
   };
 
-  
-return (
-  <KeyboardAvoidingView
-    behavior={Platform.OS === "ios" ? "padding" : "height"}
-    className="flex-1 bg-white"
-  >
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-white"
+    >
       <View className="flex-1 bg-white">
         <ScrollView
           contentContainerClassName="flex-grow justify-center px-5 py-8 sm:px-8"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
+          }
         >
           <View className="w-full items-center">
-            <View className="w-full max-w-[500px]"> 
+            <View className="w-full max-w-xl">
+
+              {/* Header */}
               <View className="mb-8 items-center">
-                <View className="mb-4 rounded-3xl bg-blue-600 p-4">
-                  <Receipt1
-                    size={48}
-                    color="white"
-                    variant="Broken"
-                  />
-                </View>
+              
+                <Image
+                  source={require("../../assets/images/grupo-gagliardo.webp")}
+                  style={{ width: 200, height: 200, resizeMode: "contain" }}
+                />
 
-                <Text className="text-center text-3xl font-bold text-gray-900">
-                  Grupo Gagliardo
-                </Text>
+              
 
-                <Text className="mt-1 text-center text-base text-gray-500">
+                {/* <Text className="mt-1 text-center text-base text-gray-500">
                   Sistema de registro de gastos de obra
-                </Text>
+                </Text> */}
               </View>
 
+              {/* Formulario */}
               <View className="w-full">
+
+                {/* Usuario */}
                 <Text className="mb-2 text-sm font-semibold uppercase text-gray-500">
                   Usuario
                 </Text>
@@ -110,11 +128,14 @@ return (
                     onChangeText={setUsername}
                     autoCapitalize="none"
                     autoCorrect={false}
+                    autoComplete="username"
+                    textContentType="username"
                     testID="username-input"
-                    onSubmitEditing={() =>
-                      passwordRef.current?.focus()
-                    }
                     returnKeyType="next"
+                    blurOnSubmit={false}
+                    onSubmitEditing={() => {
+                      passwordRef.current?.focus();
+                    }}
                   />
                 </View>
 
@@ -138,6 +159,10 @@ return (
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="password"
+                    textContentType="password"
                     testID="password-input"
                     returnKeyType="done"
                     onSubmitEditing={() => {
@@ -151,8 +176,9 @@ return (
 
                   <TouchableOpacity
                     className="ml-1 p-2"
-                    onPress={() => setShowPassword(!showPassword)}
+                    onPress={() => setShowPassword((prev) => !prev)}
                     hitSlop={8}
+                    activeOpacity={0.7}
                   >
                     {showPassword ? (
                       <EyeSlash
@@ -182,8 +208,9 @@ return (
                   className="mb-5 self-end py-1"
                   onPress={navigateToPassRecovery}
                   hitSlop={5}
+                  activeOpacity={0.7}
                 >
-                  <Text className="text-sm text-[#007AFF]">
+                  <Text className="text-sm text-blue-600">
                     ¿Olvidaste tu contraseña?
                   </Text>
                 </TouchableOpacity>
@@ -197,6 +224,7 @@ return (
                   }`}
                   onPress={handleLogin}
                   disabled={isButtonDisabled || loading}
+                  activeOpacity={0.8}
                   testID="login-button"
                 >
                   {loading ? (
@@ -212,8 +240,6 @@ return (
           </View>
         </ScrollView>
       </View>
-    </TouchableWithoutFeedback>
-  </KeyboardAvoidingView>
-);
-
+    </KeyboardAvoidingView>
+  );
 }

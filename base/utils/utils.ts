@@ -1,28 +1,73 @@
 
 import { Platform } from "react-native";
-import { API_URL } from "../../config";
+import { API_AUTH_URL, API_URL } from "../../config";
 import { ActionReturn, Model } from "../base-definitions";
 
+let refreshPromise: Promise<string | null> | null = null;
 
-export async function serverFetch(endpoint: string, options?: any): Promise<Response> {
+async function getNewAccessToken(): Promise<string | null> {
+    if (!refreshPromise) {
+        refreshPromise = refreshAccessToken();
+
+        refreshPromise.finally(() => {
+            refreshPromise = null;
+        });
+    }
+
+    return refreshPromise;
+}
+
+export async function serverFetch(
+    endpoint: string,
+    options: RequestInit = {},
+    retry = true,
+    url = API_URL
+): Promise<Response> {
 
     const accessToken = await getStorageItem('accessToken');
-    
-    // if (!accessToken || isTokenExpired(accessToken)) {
-    //     emitTokenExpired();
-    //     throw new Error('TOKEN_EXPIRED');
-    // }
-     
-        return fetch(API_URL + endpoint, {
-            ...options,
-            headers: {
-                ...options.headers,
-                'Content-Type': 'application/json',
-                ...(accessToken ? { 'Authorization': 'Bearer ' + accessToken } : {})
-                
+
+    const response = await fetch(url + endpoint, {
+        ...options,
+        headers: {
+            ...options.headers,
+            'Content-Type': 'application/json',
+            ...(accessToken
+                ? {
+                    Authorization: `Bearer ${accessToken}`,
+                }
+                : {}),
+        },
+    });
+
+    if (
+        response.status === 401 &&
+        retry
+    ) {
+        const responseClone = response.clone();
+
+        try {
+            const responseJson = await responseClone.json();
+
+            if (
+                responseJson.detail?.[0]?.type === 'ACCESS_TOKEN_INVALIDO'
+            ) {
+                const newAccessToken = await getNewAccessToken();
+
+                if (!newAccessToken) {
+                    console.error('[auth] Unable to refresh access token');
+                    return response;
+                }
+
+                return serverFetch(endpoint, options, false);
             }
-        })
+        } catch {
+            // La respuesta no era JSON, devolvemos la respuesta original.
+        }
+    }
+
+    return response;
 }
+
 
 function baseResponse<T extends Model>(response: Response): ActionReturn<T> {
     return {
@@ -303,10 +348,62 @@ export async function del<T extends Model>(
 
 
 
+const refreshAccessToken = async (): Promise<string | null> => {
+    const refreshToken = await getStorageItem('refreshToken');
+
+    if (!refreshToken) {
+        return null;
+    }
+
+    try {
+        const response = await fetch(`${API_AUTH_URL}/oauth/access_token`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({
+                grant_type: 'refresh_token',
+                refresh_token: refreshToken,
+            }).toString(),
+        });
+
+        if (!response.ok) {
+            console.error(
+                `[auth] Refresh token failed: ${response.status} ${response.statusText}`
+            );
+
+            return null;
+        }
+
+        const json = await response.json();
+
+        const newAccessToken = json.access_token;
+
+        if (!newAccessToken) {
+            console.error('[auth] Refresh response does not contain access_token');
+            return null;
+        }
+
+        await setStorageItem('accessToken', newAccessToken);
+
+        // Si el backend devuelve un nuevo refresh_token,
+        // también lo actualizamos.
+        if (json.refresh_token) {
+            await setStorageItem('refreshToken', json.refresh_token);
+        }
+
+        return newAccessToken;
+    } catch (error) {
+        console.error('[auth] Error refreshing access token:', error);
+        return null;
+    }
+};
+
+
 let AsyncStorage: any;
-// if (Platform.OS !== 'web') {
-//   AsyncStorage = require('@react-native-async-storage/async-storage').default;
-// }
+if (Platform.OS !== 'web') {
+  AsyncStorage = require('@react-native-async-storage/async-storage').default;
+}
 
 // Función para guardar en storage según plataforma
 export const setStorageItem = async (key: string, value: string): Promise<void> => {
@@ -336,18 +433,6 @@ export const removeStorageItem = async (key: string): Promise<void> => {
   }
 };
 
-// export const isTokenExpired = (token: string | null): boolean => {
-
-//   try {
-//     if(!token) return true
-//     const decoded: any = jwtDecode(token);
-//     const now = Date.now() / 1000;
-//     return !decoded.exp || decoded.exp <= now;
-//   } catch {
-//     return true;
-//   }
-  
-// };
 
 export const getUserDisplayName = (fullName:string | undefined) => {
   if (fullName) {
@@ -359,4 +444,43 @@ export const getUserDisplayName = (fullName:string | undefined) => {
   return null;
 };
 
+export async function postFile(formData: FormData, retry = true): Promise<Response> {
 
+    const accessToken = await getStorageItem('accessToken');
+
+    const response = await fetch(API_URL + "/ocr/ticket", {
+        method: 'POST',
+        body: formData,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+    if (
+        response.status === 401 &&
+        retry
+    ) {
+        const responseClone = response.clone();
+
+        try {
+            const responseJson = await responseClone.json();
+
+            if (
+                responseJson.detail?.[0]?.type === 'ACCESS_TOKEN_INVALIDO'
+            ) {
+                const newAccessToken = await getNewAccessToken();
+
+                if (!newAccessToken) {
+                    console.error('[auth] Unable to refresh access token');
+                    return response;
+                }
+
+                return postFile(formData, false);
+            }
+        } catch {
+            // La respuesta no era JSON, devolvemos la respuesta original.
+        }
+    }
+
+    return response;
+}

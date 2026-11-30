@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import GastosStackHeader from '../../../ui/GastosStackHeader';
+import GastosStackHeader from '../../../ui/StackHeader';
 
 export default function OcrLayout() {
     return (

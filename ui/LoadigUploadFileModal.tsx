@@ -37,11 +37,10 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     maxWidth: 320,
-    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 28,
     alignItems: 'center',
   },
-  title: { color: '#1E293B', fontSize: 17, fontWeight: '700', marginTop: 16 },
-  text: { color: '#64748B', fontSize: 13, marginTop: 5 },
+  title: { color: 'white', fontSize: 17, fontWeight: '700', marginTop: 16 },
+  text: { color: 'white', fontSize: 13, marginTop: 5 },
 });

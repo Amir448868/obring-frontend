@@ -13,5 +13,6 @@ export interface Receipt {
   total: number;
   items: ReceiptItem[];
   fileName: string;
-  ocrResult : boolean
+  ocrResult : boolean;
+  type?: string;
 }

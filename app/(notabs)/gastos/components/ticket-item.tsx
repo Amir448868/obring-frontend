@@ -1,6 +1,7 @@
 import { Calendar, Refresh, Trash, Warning2 } from "iconsax-react-native";
 import { useState } from "react";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { formatARS, formatDateTime2 } from "../../../../base/utils/formats";
 import EneModal from "../../../../ui/EneModal";
 import DeleteDraft from "./delete-draft";
 import TicketDetail from "./ticket-detail";
@@ -14,17 +15,28 @@ export type TicketStatus =
 
 export interface Ticket {
   id: number;
-  date: string;
+  fechaCreacion: string;
+  fechaComprobante: string;
   status: string;
-  title: string;
-  description: string;
-  amount: string;
-  type: string;
+  empresa: string;
+  descripcion: string;
+  importeTotal: string;
+  tipoComprobante: string;
   onPress?: (id: number) => void;
+  concepto: string;
+  items: any
+  estado: TicketStatus;
 }
 
+export const typeFormat = (tipoComprobante: string) =>
+  tipoComprobante === "factura_a" ? "Factura A"
+    : tipoComprobante === "factura_b" ? "Factura B"
+      : tipoComprobante === "factura_c" ? "Factura C"
+        : tipoComprobante === "recibo" ? "Recibo" :
+          tipoComprobante === "otro" ? "Otro" : tipoComprobante;
+
 interface TicketItemProps {
-  ticket: Ticket
+  ticket: Ticket;
 }
 
 export const statusConfig = {
@@ -59,7 +71,13 @@ export const statusConfig = {
 export function TicketItem({
   ticket
 }: TicketItemProps) {
-  const statusInfo = statusConfig[ticket.status as TicketStatus];
+
+
+  console.log("ticket", ticket)
+
+  const statusInfo = statusConfig[ticket.estado || "pending" as keyof typeof statusConfig];
+  const formattedType = typeFormat(ticket.tipoComprobante);
+
 
   const [showDetail, setShowDetail] = useState<Ticket>()
   const [deleteTicket, setDeleteTicket] = useState<Ticket>()
@@ -71,17 +89,38 @@ export function TicketItem({
         className="space-y-3 my-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm active:border-blue-400"
       >
         <View className="flex-row items-center justify-between mb-2">
-          <View className="flex-row items-center">
-            <Calendar
-              size={14}
-              color="#94a3b8"
-              variant="Linear"
-            />
 
-            <Text className="ml-1.5 text-sm font-medium text-slate-500">
-              {ticket.date}
-            </Text>
+          <View>
+            <View className="flex-row items-center">
+              <Calendar
+                size={14}
+                color="#94a3b8"
+                variant="Linear"
+              />
+              <Text className="ml-1.5 text-sm font-semibold text-slate-500">
+                Carga:
+              </Text>
+              <Text className="ml-1.5 text-sm font-medium text-slate-500">
+                {formatDateTime2(ticket.fechaCreacion)}
+              </Text>
+
+            </View>
+            <View className="flex-row items-center">
+              <Calendar
+                size={14}
+                color="#94a3b8"
+                variant="Linear"
+              />
+              <Text className="ml-1.5 text-sm font-semibold text-slate-500">
+                Comprobante:
+              </Text>
+              <Text className="ml-1.5 text-sm font-medium text-slate-500">
+                {ticket.fechaComprobante}
+              </Text>
+
+            </View>
           </View>
+
 
           <View
             className={`rounded-full border px-2 py-0.5 ${statusInfo.className}`}
@@ -92,6 +131,8 @@ export function TicketItem({
               {statusInfo.label}
             </Text>
           </View>
+
+
         </View>
 
         <View className="flex-row items-start justify-between">
@@ -100,7 +141,7 @@ export function TicketItem({
               numberOfLines={1}
               className="font-bold text-slate-800"
             >
-              {ticket.title}
+              {ticket.empresa}
             </Text>
 
             <View>
@@ -108,10 +149,10 @@ export function TicketItem({
                 numberOfLines={1}
                 className="text-sm text-slate-500"
               >
-                {ticket.description}
+                {ticket.concepto || "Sin concepto"}
               </Text>
               <Text className="text-xs font-medium text-slate-400">
-                {ticket.type}
+                {formattedType}
               </Text>
             </View>
 
@@ -119,7 +160,7 @@ export function TicketItem({
 
           <View className="shrink-0 items-end">
             <Text className=" font-extrabold text-slate-900">
-              {ticket.amount}
+              {formatARS(ticket.importeTotal)}
             </Text>
 
 
@@ -132,7 +173,7 @@ export function TicketItem({
 
 
             <View className="border-t mt-2 border-slate-200 pt-2 flex-row justify-end items-center gap-4">
-              <TouchableOpacity  onPress={() => setDeleteTicket(ticket)} className="bg-gray-100 p-1 rounded-lg">
+              <TouchableOpacity onPress={() => setDeleteTicket(ticket)} className="bg-gray-100 p-1 rounded-lg">
                 <Trash size={18} color="#6b7280" variant="Bold" />
               </TouchableOpacity>
               <TouchableOpacity className="flex-row items-center self-end gap-2  font-semibold  bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition border border-blue-200 active:scale-95">

@@ -1,70 +1,54 @@
-import { Add, CloudAdd, Eye, Refresh, SearchNormal } from "iconsax-react-native";
-import { useState } from "react";
+import { useSearchParams } from "expo-router/build/hooks";
+import { Add, SearchNormal } from "iconsax-react-native";
+import { useEffect, useState } from "react";
 import { Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { get } from "../../../base/utils/utils";
 import EneModal from "../../../ui/EneModal";
+import ListSkeleton from "../../../ui/ListSkeleton";
 import { ResponsiveSafeAreaView } from "../../../ui/ResponsiveSafeAreaView";
+import { useUser } from "../../context/UserContext";
 import AddTicket from "./components/add-ticket";
 import DraftTickets from "./components/draft-tickets";
 import { TicketFilters } from "./components/filter";
 import { Summary } from "./components/summary";
-import { TicketItem } from "./components/ticket-item";
+import { Ticket, TicketItem } from "./components/ticket-item";
 
 export default function GastosScreen() {
 
-  const [showAddTicket, setShowAddTicket] = useState(false);
+
+
+  const searchParams = useSearchParams();
+  const openAddExpense = searchParams.get("openAddExpense") === "true";
+  const [showAddTicket, setShowAddTicket] = useState(openAddExpense);
   const [showDraftTickets, setShowDraftTickets] = useState(false)
+  const [expenses, setExpenses] = useState<Ticket[]>([]);
+  const [loading,setLoading] = useState(false);
+  const {currentObra} = useUser();
 
-  const expenses = [
-    {
-      id: 1,
-      date: "07/09/2026",
-      status: "pending",
-      title: "YPF S.A. Estación Alvear",
-      description: "Carga de combustible camioneta oficial",
-      amount: "$ 48.500,00",
-      type: "Fiscal",
-    },
-    {
-      id: 2,
-      date: "06/09/2026",
-      status: "approved",
-      title: "Librería Central",
-      description: "Compra de útiles para oficina",
-      amount: "$ 32.750,00",
-      type: "Fiscal",
-    },
-    {
-      id: 3,
-      date: "05/09/2026",
-      status: "draft",
-      title: "Hotel Plaza",
-      description: "Alojamiento viaje institucional",
-      amount: "$ 125.000,00",
-      type: "Fiscal",
-    },
-    {
-      id: 4,
-      date: "04/09/2026",
-      status: "sentToERP",
-      title: "Shell Argentina",
-      description: "Carga de combustible vehículo oficial",
-      amount: "$ 54.200,00",
-      type: "Fiscal",
-    },
-    {
-      id: 5,
-      date: "03/09/2026",
-      status: "rejected",
-      title: "Restaurante El Encuentro",
-      description: "Almuerzo reunión institucional",
-      amount: "$ 28.900,00",
-      type: "No Fiscal",
-    },
-  ];
 
-  const expensesDraft = expenses.filter(
-    (expense) => expense.status === "draft"
-  );
+
+
+  const getExpenses = async () => {
+    setLoading(true)
+    try {
+      const centroCostosId = currentObra.id
+      console.log("Obra ID:", centroCostosId);
+      const response = await get(`/comprobantes/search?centroCostosId=${centroCostosId}`) as any;
+
+      if (response.ok && response.data) setExpenses(response.data.content as Ticket[])
+    } catch (error) {
+      console.error("Error al obtener los gastos:", error);
+      
+    }finally{
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+
+    getExpenses()
+
+  }, [])
 
 
   return (
@@ -78,7 +62,7 @@ export default function GastosScreen() {
           <Summary></Summary>
         </View>
 
-          {
+          {/* {
             expensesDraft.length > 0 &&
             (
               <View className="my-2">
@@ -114,7 +98,7 @@ export default function GastosScreen() {
                 </View>
               </View>
             )
-          }
+          } */}
        
 
         <View className="my-2">
@@ -131,11 +115,21 @@ export default function GastosScreen() {
         <View className="flex mt-2 mb-28">
           <View className="flex-row justify-between items-center">
             <Text className="text-slate-500">Listado de gastos registrados</Text>
-            <Text className="text-slate-700">x registros</Text>
+            {/* <Text className="text-slate-700">x registros</Text> */}
           </View>
-          {expenses.map((expense) => (
-            <TicketItem key={expense.id} ticket={expense} />
-          ))}
+
+            {
+              loading ? (
+                
+                  <ListSkeleton size={6} ></ListSkeleton>
+
+              ) : (
+                expenses.map((expense) => (
+                  <TicketItem key={expense.id} ticket={expense} />
+                ))
+
+              )
+            }
         </View>
       </ScrollView>
       </ResponsiveSafeAreaView>

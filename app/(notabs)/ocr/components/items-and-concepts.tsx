@@ -5,9 +5,10 @@ import { ReceiptItem } from '../../../../base/interfaces';
 interface ItemsAndConceptProps {
   items: ReceiptItem[];
   onChangeItems: (items: ReceiptItem[]) => void;
+  isSubmitting: boolean;
 }
 
-export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndConceptProps) {
+export default function ItemsAndConcept({ items = [], onChangeItems, isSubmitting }: ItemsAndConceptProps) {
   
   const handleAddItem = () => {
     const newItem: ReceiptItem = {
@@ -102,6 +103,7 @@ export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndC
                 onPress={() => handleDeleteItem(index)}
                 className="p-1.5 rounded-lg active:bg-red-50"
                 accessibilityLabel="Eliminar este artículo"
+                disabled={isSubmitting}
               >
                 <MaterialIcons
                   name="delete-outline"
@@ -129,7 +131,7 @@ export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndC
             </View>
           
             <View className="flex-row items-end gap-2">
-              <View className="flex-1 gap-1">
+              <View className="w-14 gap-1">
                 <Text className="text-xs font-semibold text-slate-500">
                   Cant.
                 </Text>
@@ -140,7 +142,7 @@ export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndC
                     handleUpdateItem(index, 'quantity', val)
                   }
                   keyboardType="number-pad"
-                  className="w-full px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-center text-slate-800"
+                  className="px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold  text-slate-800"
                   placeholder="1"
                   placeholderTextColor="#94a3b8"
                 />
@@ -162,7 +164,7 @@ export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndC
                       handleUpdateItem(index, 'unitPrice', val)
                     }
                     keyboardType="decimal-pad"
-                    className="flex-1 py-2.5 pl-1 text-sm font-semibold text-slate-800 text-right"
+                    className="flex-1 py-2.5 pl-1 text-sm font-semibold text-slate-800 "
                     placeholder="0"
                     placeholderTextColor="#94a3b8"
                   />
@@ -174,7 +176,7 @@ export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndC
                   Subtotal
                 </Text>
           
-                <View className="bg-slate-100 border border-slate-200 rounded-lg px-2 py-2.5 items-end justify-center">
+                <View className="bg-slate-100 border border-slate-200 rounded-lg px-2 py-2.5  justify-center">
                   <Text className="text-sm font-black text-slate-900">
                     $ {parseFloat(subtotal).toLocaleString('es-AR', {
                       minimumFractionDigits: 2,
@@ -183,6 +185,8 @@ export default function ItemsAndConcept({ items = [], onChangeItems }: ItemsAndC
                 </View>
               </View>
             </View>
+
+
           </View>
           );
         })}

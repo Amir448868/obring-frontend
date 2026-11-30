@@ -3,8 +3,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { Receipt } from '../../../../base/interfaces';
-import { FileData } from '../../../../ui/EneFileUpload';
+import { postFile } from '../../../../base/utils/utils';
 import { API_URL } from '../../../../config';
+import { FileData } from '../../../../ui/EneFileUpload';
 
 
 
@@ -25,24 +26,31 @@ export function useReceiptUpload({ onClose, maxFileSize = 10 }: Options) {
 
 
   async function postReceipt(file: FileData): Promise<Receipt> {
+
+
     if (Platform.OS === 'web') {
       const blob = await fetch(file.data).then((r) => r.blob());
       const formData = new FormData();
       formData.append('file', new File([blob], file.name, { type: file.type }));
 
-      const response = await fetch(API_URL + "/ocr/ticket" , { method: 'POST', body: formData });
+      const response = await postFile(formData)
+
       if (!response.ok) {
         throw new Error(`Error OCR ${response.status}: ${await response.text()}`);
       }
+
+
       return response.json();
     }
 
+
     // NATIVO: multipart nativo, el campo se llama "file"
-    const res = await uploadAsync(API_URL + "/ocr/ticket" , file.data, {
+    const res = await uploadAsync(API_URL + "/ocr/ticket", file.data, {
       httpMethod: 'POST',
       uploadType: FileSystemUploadType.MULTIPART,
       fieldName: 'file',
       mimeType: file.type,
+    
     });
 
     if (res.status < 200 || res.status >= 300) {
@@ -78,7 +86,10 @@ export function useReceiptUpload({ onClose, maxFileSize = 10 }: Options) {
     try {
 
       const data = await postReceipt(file);
+      console.log("OCR data:", data);
+
       const receipt: Receipt = { ...data, fileName: file.name, ocrResult: true};
+
 
       revokeIfBlob(file);
       onClose();

@@ -2,12 +2,11 @@
 import {
   CloudAdd,
   Danger,
-  DocumentText,
-  Refresh,
-  TickCircle
+  Refresh
 } from "iconsax-react-native";
 import { Pressable, Text, View } from "react-native";
-import { statusConfig, Ticket, TicketStatus } from "./ticket-item";
+import { formatARS } from "../../../../base/utils/formats";
+import { statusConfig, Ticket, typeFormat } from "./ticket-item";
 
 interface ExpenseDetailProps {
   onClose: () => void;
@@ -23,7 +22,9 @@ export default function TicketDetail({
   const isRejected = ticket.status === "rejected";
   const isDraft = ticket.status === "draft";
 
-  const currentStatus = statusConfig[ticket.status as TicketStatus];
+  const currentStatus = statusConfig[ticket.estado];
+
+  console.log("TicketDetail - ticket:", ticket);
 
   return (
    <>
@@ -112,49 +113,82 @@ export default function TicketDetail({
             </Text>
 
             <Text className="text-lg font-extrabold text-slate-900">
-              $ 48.500,00
+              {formatARS(ticket.importeTotal)}
             </Text>
           </View>
 
           {/* Empresa */}
           <DetailRow
             label="Empresa / Origen:"
-            value="YPF S.A. Estación Alvear"
+            value={ticket.empresa}
           />
 
           {/* Concepto */}
           <DetailRow
             label="Concepto:"
-            value="Carga de combustible camioneta oficial"
+            value={ticket.concepto || "Sin concepto"}
           />
 
           {/* Fecha */}
           <DetailRow
             label="Fecha comprobante:"
-            value="07/09/2026"
+            value={ticket.fechaComprobante}
           />
 
           {/* Tipo */}
           <DetailRow
             label="Tipo comprobante:"
-            value="Fiscal"
+            value={typeFormat(ticket.tipoComprobante)}
           />
 
           {/* Obra */}
           <DetailRow
             label="Obra asignada:"
-            value="Obra A: Edificio Alvear (Rosario)"
+            value="-"
           />
         </View>
-
-        {/* Comprobante adjunto */}
-        <View>
+        {ticket.items?.length > 0 && (
+          <View className="rounded-xl border border-slate-200 bg-white p-2.5">
+            <View className="mb-2 flex-row items-center justify-between">
+              <Text className="text-xs font-semibold uppercase text-slate-500">
+                Detalle de productos
+              </Text>
+              <Text className="text-xs font-medium text-slate-400">
+                {ticket.items.length}{" "}
+                {ticket.items.length === 1 ? "ítem" : "ítems"}
+              </Text>
+            </View>
+            <View className="overflow-hidden rounded-lg border border-slate-200">
+              {ticket.items.map((item: any, index: any) => (
+                <View
+                  key={item.id}
+                  className={`flex-row items-center justify-between p-2.5 ${
+                    index > 0 ? "border-t border-slate-200" : ""
+                  }`}
+                >
+                  <View className="flex-1 pr-3">
+                    <Text className="text-sm  text-slate-800">
+                      {item.descripcion}
+                    </Text>
+                    <Text className="mt-0.5 text-xs text-slate-500">
+                      Cantidad: {item.cantidad}
+                    </Text>
+                  </View>
+                  {/* Importe */}
+                  <Text className="text-sm font-bold text-slate-900">
+                    {formatARS(item.importe)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+        {/* <View>
           <Text className="mb-1 text-xs font-semibold uppercase text-slate-500">
             Comprobante adjunto
           </Text>
 
           <View className="flex-row items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-100 p-2.5">
-            {/* Icono */}
             <View className="h-12 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white shadow-sm">
               <DocumentText
                 size={21}
@@ -163,7 +197,6 @@ export default function TicketDetail({
               />
             </View>
 
-            {/* Información */}
             <View className="flex-1">
               <Text
                 numberOfLines={1}
@@ -184,8 +217,10 @@ export default function TicketDetail({
                 </Text>
               </View>
             </View>
+
+            
           </View>
-        </View>
+        </View> */}
 
         </>
       

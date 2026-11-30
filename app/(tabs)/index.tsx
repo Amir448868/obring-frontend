@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import {
+  ArrowRight2,
   ClipboardTick,
   Drop,
   ReceiptText,
-  ArrowRight2,
 } from "iconsax-react-native";
 import { useState } from "react";
 import {
@@ -22,7 +22,7 @@ export default function Index() {
     if (route === "gastos") {
       router.push("/(notabs)/gastos");
     } else if (route === "supervisor-gastos") {
-      router.push("/(notabs)/gastos");
+      router.push("/(notabs)/control-gastos");
     } else if (route === "agua") {
       router.push("/(notabs)/agua");
     }
@@ -86,7 +86,7 @@ export default function Index() {
             onPress={() => navigateTo("gastos")}
           />
 
-          {showSupervisorGastos && (
+          {/* {showSupervisorGastos && ( */}
             <MenuCard
               title="Control de gastos"
               icon={
@@ -99,7 +99,7 @@ export default function Index() {
               iconBoxClass="bg-emerald-50 border-emerald-100"
               onPress={() => navigateTo("supervisor-gastos")}
             />
-          )}
+          {/* )} */}
 
           <MenuCard
             title="Control del agua"

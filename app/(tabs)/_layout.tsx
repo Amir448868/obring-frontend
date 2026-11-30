@@ -1,7 +1,7 @@
-import { Stack, Tabs } from "expo-router";
-import { Home, Logout, Receipt } from "iconsax-react-native";
+import { Tabs } from "expo-router";
+import { Home } from "iconsax-react-native";
 import { useWindowDimensions, View } from "react-native";
-import GastosStackHeader from "../../ui/GastosStackHeader";
+import GastosStackHeader from "../../ui/StackHeader";
 
 export default function TabLayout() {
 
@@ -79,19 +79,6 @@ export default function TabLayout() {
             header: (props) => (
               <GastosStackHeader title={"Inicio"} subtitle="" props={props as any} />
             ),
-          }}
-        />
-
-        <Tabs.Screen
-          name="logout"
-          options={{
-            title: "",
-            tabBarIcon: ({ focused }) => (
-              <View className={` p-1  ${focused && 'bg-gray-300 rounded-full px-2'} mt-3 `} >
-                <Logout size={sizeTabIcon(focused)} color={"#ef4444"} variant={variantTabIcon(focused)} />
-              </View>
-            ),
-
           }}
         />
       </Tabs>

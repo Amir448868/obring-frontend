@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { NativeStackHeaderProps } from "expo-router";
-import { TickCircle } from "iconsax-react-native";
+import { NativeStackHeaderProps, router } from "expo-router";
+import { LogoutCurve, TickCircle } from "iconsax-react-native";
 import { useState } from "react";
 import {
     Pressable,
@@ -9,9 +9,13 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { clearAuthStorage, useAuth } from "../app/context/AuthContext";
+import { useUser } from "../app/context/UserContext";
+import { serverFetch } from "../base/utils/utils";
+import { API_AUTH_URL } from "../config";
 import EneModal from "./EneModal";
 
-export default function GastosStackHeader({
+export default function StackHeader({
     title,
     subtitle,
     props,
@@ -21,34 +25,47 @@ export default function GastosStackHeader({
     props: NativeStackHeaderProps;
 }) {
     const [showOptions, setShowOptions] = useState(false);
+    const [showLogout, setShowLogout] = useState(false);
+    const { currentObra, obras, setCurrentObra} = useUser();
+    const {user} = useAuth();
+    const {updateUserInfo} = useAuth();
+    const [loading , setLoading] = useState(false);
 
-    const obras = [
-        {
-            id: 1,
-            rol: "Supervisor",
-            nombre: "aaaa",
-            ubicacion: "ubicacion a",
-        },
-        {
-            id: 2,
-            rol: "Operador",
-            nombre: "bbbbbb",
-            ubicacion: "ubicacion b",
-        },
-    ];
+    console.log("StackHeader - user:", user);
 
-    const obraSeleccionada = {
-        id: 1,
-        rol: "Supervisor",
-        nombre: "aaaa",
-        ubicacion: "ubicacion a",
+    const handleLogout = async () => {
+        setLoading(true);
+        try {
+            const response = await serverFetch(
+                "/logout",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                },
+                true,
+                API_AUTH_URL
+            );
+    
+            console.log("Logout response:", response.status, response.ok);
+    
+        } catch (error) {
+            console.error("Error en logout:", error);
+        } finally {
+            setLoading(false);
+            setShowLogout(false);
+            await clearAuthStorage();
+            updateUserInfo(null);
+            router.replace("/login");
+        }
     };
 
     return (
         <>
             <SafeAreaView
                 edges={["top"]}
-                className="flex-row items-center justify-center bg-blue-900 border-b border-blue-700 rounded-b-lg px-5 pb-2"
+                className="flex-row items-center bg-blue-900 border-b border-blue-700 rounded-b-lg  pb-2"
                 style={{ minHeight: 55 }}
             >
                 {props.back ? (
@@ -71,7 +88,8 @@ export default function GastosStackHeader({
                     </TouchableOpacity>
                 ) : null}
 
-                <View className="flex-1 justify-center px-4">
+                {/* Título + usuario */}
+                <View className="flex-1 min-w-0 px-2">
                     <Text
                         numberOfLines={1}
                         className="text-lg font-semibold text-white"
@@ -79,32 +97,47 @@ export default function GastosStackHeader({
                         {title}
                     </Text>
 
-                    {subtitle ? (
-                        <Text
-                            numberOfLines={1}
-                            className="text-xs text-gray-300 mt-0.5"
-                        >
-                            {subtitle}
-                        </Text>
-                    ) : null}
+                    <Text
+                        numberOfLines={1}
+                        className="text-xs text-gray-300 mt-0.5"
+                    >
+                        {user?.username}
+                    </Text>
                 </View>
 
+                {/* Obra */}
+                {currentObra && (
+                    <Pressable
+                        onPress={() => setShowOptions(true)}
+                        style={({ pressed }) => ({
+                            opacity: pressed ? 0.7 : 1,
+                        })}
+                        className="max-w-36 shrink-0 flex-row items-center bg-blue-700 px-2.5 py-1 rounded-full border border-blue-600/50 mx-1.5"
+                    >
+                        <Text
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                            className="text-xs text-white font-semibold"
+                        >
+                            {currentObra.descripcion}
+                        </Text>
+                    </Pressable>
+                )}
+
+                {/* Logout */}
                 <Pressable
-                    onPress={() => setShowOptions(true)}
+                    onPress={() => setShowLogout(true)}
+                    hitSlop={8}
                     style={({ pressed }) => ({
                         opacity: pressed ? 0.7 : 1,
                     })}
-                    className="flex-row items-center gap-1.5 bg-blue-700 px-2.5 py-1 rounded-full border border-blue-600/50 mx-2"
+                    className="h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-800 border border-blue-700 mx-2"
                 >
-                    <Text className="text-white font-semibold">
-                        {obraSeleccionada.rol}
-                    </Text>
-
-                    <Text className="text-white font-bold">•</Text>
-
-                    <Text className="text-white">
-                        {obraSeleccionada.nombre}
-                    </Text>
+                    <LogoutCurve
+                        size={22}
+                        color="#ffffff"
+                        variant="Broken"
+                    />
                 </Pressable>
             </SafeAreaView>
 
@@ -120,13 +153,16 @@ export default function GastosStackHeader({
 
                 <View className="gap-2 mt-2">
                     {obras.map((obra) => {
-                        const isActive =
-                            obraSeleccionada.nombre === obra.nombre;
+                        const isActive = currentObra.descripcion === obra.descripcion;
 
                         return (
                             <Pressable
-                                key={`${obra.nombre}-${obra.rol}`}
-                                onPress={() => {}}
+                                key={`${obra.id}-${obra.descripcion}`}
+                                onPress={() => {
+                                    setCurrentObra(obra);
+                                    setShowOptions(false);
+                                    router.push("/");
+                                }}
                                 style={({ pressed }) => ({
                                     opacity: pressed ? 0.8 : 1,
                                 })}
@@ -144,10 +180,10 @@ export default function GastosStackHeader({
                                                 : "text-slate-400"
                                         }`}
                                     >
-                                        {obra.rol}
+                                        {obra.descripcion}
                                     </Text>
 
-                                    <Text
+                                    {/* <Text
                                         className={`text-xs font-bold ${
                                             isActive
                                                 ? "text-blue-950"
@@ -155,7 +191,7 @@ export default function GastosStackHeader({
                                         }`}
                                     >
                                         {obra.nombre}
-                                    </Text>
+                                    </Text> */}
                                 </View>
 
                                 {isActive ? (
@@ -175,6 +211,35 @@ export default function GastosStackHeader({
                         );
                     })}
                 </View>
+            </EneModal>
+            <EneModal
+                visible={showLogout}
+                onClose={() => setShowLogout(false)}
+                title="Cerrar Sesión"
+            >
+                <Text className="text-sm text-slate-500 mt-1">
+                    ¿Está seguro que desea cerrar sesión?
+                </Text>
+
+                <View className="flex-row justify-end gap-2 mt-4">
+                    <Pressable
+                        onPress={() => setShowLogout(false)}
+                        className="px-4 py-2 rounded-lg bg-gray-200"
+                    >
+                        <Text className="text-gray-700">Cancelar</Text>
+                    </Pressable>
+
+                    <Pressable
+                        onPress={() => {
+                           handleLogout();
+                        }}
+                        className="px-4 py-2 rounded-lg bg-red-600"
+                        disabled={loading}
+                    >
+                        <Text className="text-white">Cerrar Sesión</Text>
+                    </Pressable>
+                </View>
+
             </EneModal>
         </>
     );
